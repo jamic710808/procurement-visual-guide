@@ -1,0 +1,82 @@
+[
+  {
+    "number": 1,
+    "pageId": "9d25e4ac659db55e",
+    "title": "首頁",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/01.webp",
+    "sha256": "72a350b5c854baa5f7702cdac1192ad07f9033c93558cc2b2e0a85073186b992"
+  },
+  {
+    "number": 2,
+    "pageId": "c07d6e0a7a8f5c83",
+    "title": "採購支出總覽",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/02.webp",
+    "sha256": "ebc14ff9d700b4b812e5c4b845f36abf31c8096151daf46385dd45d3e4b9f4c9"
+  },
+  {
+    "number": 3,
+    "pageId": "f6d882e11607c2a6",
+    "title": "供應商集中度與風險",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/03.webp",
+    "sha256": "4fb5f4da8340e808d00465cce1401f9fee0bc41065eba2b842f75e6a242b3243"
+  },
+  {
+    "number": 4,
+    "pageId": "e82c76cb0cf28289",
+    "title": "交期達成與到貨質量",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/04.webp",
+    "sha256": "629a38f732ff7109d09b32eac7aabe5bc03020ed421e21eaf7ff8bc82cf96270"
+  },
+  {
+    "number": 5,
+    "pageId": "749ef07b9290578d",
+    "title": "採購價格與調價趨勢",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/05.webp",
+    "sha256": "11cae7f3973b9a45c08db7c0c39335521e169fe696e0c60938a8d6e2ca1edf42"
+  },
+  {
+    "number": 6,
+    "pageId": "96e4dadecd20f2e1",
+    "title": "採購申請與審批效率",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/06.webp",
+    "sha256": "f44131708c5c96c8f77ca2f56a29cd2b7bcf5e1cd6d1cb08d27e9f8e8bd97b9e"
+  },
+  {
+    "number": 7,
+    "pageId": "a7061106f00100000001",
+    "title": "付款與開票曝險",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/07.webp",
+    "sha256": "ecfb19b6c0600a021952781a0c02fd8f6343e238b15fca048bdbc3e5c13038f3"
+  },
+  {
+    "number": 8,
+    "pageId": "a7061106f00200000002",
+    "title": "在途與到期未到追蹤",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/08.webp",
+    "sha256": "a0055c5455526f9bef2ae9ee6bdd1dbfa50291d166b3b806a0f4f1b9b89b24e7"
+  },
+  {
+    "number": 9,
+    "pageId": "a7061106f00300000003",
+    "title": "需求提前期與短期申請",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/09.webp",
+    "sha256": "7e6a734d9a84fce7e7153de652768390335b3a5c62cdbbb40c489ff7cede29f4"
+  },
+  {
+    "number": 10,
+    "pageId": "a7061106f00400000004",
+    "title": "資料品質與追溯缺口",
+    "source": "Power BI Desktop PBIP",
+    "file": "assets/report/10.webp",
+    "sha256": "952157e988fe7cd6100a434998c9b189c48e5c4154b251135db63582c3c8d80d"
+  }
+]

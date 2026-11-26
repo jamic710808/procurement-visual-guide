@@ -1,0 +1,44 @@
+relationship 事實_採購訂單_訂單日期_維度_日期_日期
+	fromColumn: 事實_採購訂單.訂單日期
+	toColumn: 維度_日期.日期
+
+relationship 事實_採購訂單_供應商ID_維度_供應商_供應商ID
+	fromColumn: 事實_採購訂單.供應商ID
+	toColumn: 維度_供應商.供應商ID
+
+relationship 事實_採購訂單_採購員_維度_採購員_採購員
+	fromColumn: 事實_採購訂單.採購員
+	toColumn: 維度_採購員.採購員
+
+relationship 事實_採購申請_申請日期_維度_日期_日期
+	fromColumn: 事實_採購申請.申請日期
+	toColumn: 維度_日期.日期
+
+relationship 事實_採購申請_物料編碼_維度_物料_物料編碼
+	fromColumn: 事實_採購申請.物料編碼
+	toColumn: 維度_物料.物料編碼
+
+relationship 事實_採購申請_成本中心_維度_成本中心_成本中心
+	fromColumn: 事實_採購申請.成本中心
+	toColumn: 維度_成本中心.成本中心
+
+relationship 事實_收貨質檢_收貨日期_維度_日期_日期
+	fromColumn: 事實_收貨質檢.收貨日期
+	toColumn: 維度_日期.日期
+
+relationship 事實_收貨質檢_供應商ID_維度_供應商_供應商ID
+	fromColumn: 事實_收貨質檢.供應商ID
+	toColumn: 維度_供應商.供應商ID
+
+relationship 事實_價格變動日誌_生效日期_維度_日期_日期
+	fromColumn: 事實_價格變動日誌.生效日期
+	toColumn: 維度_日期.日期
+
+relationship 事實_價格變動日誌_供應商ID_維度_供應商_供應商ID
+	fromColumn: 事實_價格變動日誌.供應商ID
+	toColumn: 維度_供應商.供應商ID
+
+relationship 事實_價格變動日誌_物料編碼_維度_物料_物料編碼
+	fromColumn: 事實_價格變動日誌.物料編碼
+	toColumn: 維度_物料.物料編碼
+
