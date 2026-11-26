@@ -1,0 +1,98 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+  "themeCollection": {
+    "customTheme": {
+      "name": "sqlbi.json",
+      "reportVersionAtImport": {
+        "visual": "1.8.95",
+        "report": "2.0.95",
+        "page": "1.3.95"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "objects": {
+    "outspacePane": [
+      {
+        "properties": {
+          "visible": {
+            "expr": {
+              "Literal": {
+                "Value": "false"
+              }
+            }
+          },
+          "expanded": {
+            "expr": {
+              "Literal": {
+                "Value": "false"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "publicCustomVisuals": [
+    "htmlContent443BE3AD55E043BF878BED274D3A6855"
+  ],
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "cover-integrated-refined7787846928878231.svg",
+          "path": "cover-integrated-refined7787846928878231.svg",
+          "type": "Image"
+        },
+        {
+          "name": "portrait-dark-no-logo_17924143771837562.png",
+          "path": "portrait-dark-no-logo_17924143771837562.png",
+          "type": "Image"
+        },
+        {
+          "name": "portrait-dark-no-logo_17924143784230490.png",
+          "path": "portrait-dark-no-logo_17924143784230490.png",
+          "type": "Image"
+        },
+        {
+          "name": "portrait-dark-no-logo_17924143795976282.png",
+          "path": "portrait-dark-no-logo_17924143795976282.png",
+          "type": "Image"
+        },
+        {
+          "name": "portrait-dark-no-logo_17924143808126628.png",
+          "path": "portrait-dark-no-logo_17924143808126628.png",
+          "type": "Image"
+        },
+        {
+          "name": "portrait-dark-no-logo_17924143819106328.png",
+          "path": "portrait-dark-no-logo_17924143819106328.png",
+          "type": "Image"
+        },
+        {
+          "name": "sqlbi.json",
+          "path": "sqlbi.json",
+          "type": "CustomTheme"
+        }
+      ]
+    },
+    {
+      "name": "scrollableTable4CEC511743F34823849636C7642FB066",
+      "type": "CustomVisual",
+      "items": [
+        {
+          "name": "scrollableTable4CEC511743F34823849636C7642FB066.pbiviz.json",
+          "path": "scrollableTable4CEC511743F34823849636C7642FB066.pbiviz.json",
+          "type": "CustomVisualMetadata"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "defaultDrillFilterOtherVisuals": true,
+    "useEnhancedTooltips": false
+  }
+}

@@ -1,0 +1,150 @@
+table 事實_採購訂單
+	lineageTag: 99cc2cae-9517-467c-83a5-0e5422c10752
+
+	column 採購單號
+		dataType: string
+		isHidden
+		lineageTag: 28d765ef-c9d2-42b6-92c1-651a302fc6ff
+		summarizeBy: none
+		sourceColumn: 採購單號
+
+	column 訂單日期
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: 978b8064-13f1-42e9-9859-118f30f2f942
+		summarizeBy: none
+		sourceColumn: 訂單日期
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 供應商ID
+		dataType: string
+		isHidden
+		lineageTag: 455aa022-6aea-4a93-982e-d4d394d93685
+		summarizeBy: none
+		sourceColumn: 供應商ID
+
+	column 採購員
+		dataType: string
+		isHidden
+		lineageTag: 87ef69dd-102e-4d01-a070-d59a9e526cc7
+		summarizeBy: none
+		sourceColumn: 採購員
+
+	column 訂單狀態
+		dataType: string
+		lineageTag: 246900f3-7b51-4072-8f4e-e7697e0372a4
+		summarizeBy: none
+		sourceColumn: 訂單狀態
+
+	column 行數
+		dataType: int64
+		lineageTag: ad72e876-d9bb-4963-b1ee-6a914e4899fb
+		summarizeBy: sum
+		sourceColumn: 行數
+
+	column 採購數量
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 9f7cd78b-9686-48f8-acb7-855ebb976fa8
+		summarizeBy: sum
+		sourceColumn: 採購數量
+
+	column 採購金額
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 6ef2e925-6cb6-4f54-a016-d4f4324f40c1
+		summarizeBy: sum
+		sourceColumn: 採購金額
+
+	column 預計到貨日
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: 6eada01a-ff89-49a6-a5a5-cffc36834fa4
+		summarizeBy: none
+		sourceColumn: 預計到貨日
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 實際到貨日
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: 3964c7fc-8be3-4d08-8762-e5a533c4c738
+		summarizeBy: none
+		sourceColumn: 實際到貨日
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 交期達成
+		dataType: string
+		lineageTag: f20a9165-0bac-424f-a8d0-27ad862ddbb0
+		summarizeBy: none
+		sourceColumn: 交期達成
+
+	column 發票已收
+		dataType: string
+		lineageTag: 96d5f7cd-f976-4f97-adc0-c0acb4b4285a
+		summarizeBy: none
+		sourceColumn: 發票已收
+
+	column 發票金額
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 7eec10b0-1eae-4ec3-9e73-d3894986fd0c
+		summarizeBy: sum
+		sourceColumn: 發票金額
+
+	column 已付款
+		dataType: string
+		lineageTag: c6fe616b-b2c7-4de2-8918-8ac0a1e55570
+		summarizeBy: none
+		sourceColumn: 已付款
+
+	column 付款日期
+		dataType: dateTime
+		formatString: yyyy-MM-dd
+		lineageTag: c1415e80-1bb1-453e-9621-866b1d065010
+		summarizeBy: none
+		sourceColumn: 付款日期
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 付款條件
+		dataType: string
+		lineageTag: ba95a962-a1c3-4a6b-8aea-c6f89151126c
+		summarizeBy: none
+		sourceColumn: 付款條件
+
+	column 付款週期天數
+		dataType: int64
+		lineageTag: 85c53d8b-bea0-4b83-a0d4-7d94e4164a8a
+		summarizeBy: sum
+		sourceColumn: 付款週期天數
+
+	column 延遲天數
+		dataType: int64
+		formatString: 0
+		lineageTag: 74cace25-5283-4b70-81ac-582e3487ed20
+		summarizeBy: none
+		sourceColumn: 延遲天數
+
+	column 延遲分檔
+		dataType: string
+		lineageTag: ef226afa-2827-41bb-8859-1d2330ef88cd
+		summarizeBy: none
+		sourceColumn: 延遲分檔
+		sortByColumn: 延遲分檔排序
+
+	column 延遲分檔排序
+		dataType: int64
+		isHidden
+		lineageTag: c47f00d2-14fc-4ca2-bc9c-1bd035400302
+		summarizeBy: sum
+		sourceColumn: 延遲分檔排序
+
+	partition 事實_採購訂單 = m
+		mode: import
+		source = let 源 = Excel.Workbook(File.Contents(資料來源資料夾 & "\採購業務資料.xlsx"), null, true){[Item="採購訂單", Kind="Sheet"]}[Data], 標題 = Table.PromoteHeaders(源, [PromoteAllScalars=true]), 空值 = Table.ReplaceValue(標題, "", null, Replacer.ReplaceValue, Table.ColumnNames(標題)), 型別 = Table.TransformColumnTypes(空值, {{"採購單號", type text}, {"訂單日期", type date}, {"供應商ID", type text}, {"採購員", type text}, {"訂單狀態", type text}, {"行數", Int64.Type}, {"採購數量", type number}, {"採購金額", type number}, {"預計到貨日", type date}, {"實際到貨日", type date}, {"交期達成", type text}, {"發票已收", type text}, {"發票金額", type number}, {"已付款", type text}, {"付款日期", type date}, {"付款條件", type text}, {"付款週期天數", Int64.Type}}, "en-US"), 延遲 = Table.AddColumn(型別, "延遲天數", each if [實際到貨日] = null then null else Duration.Days([實際到貨日] - [預計到貨日]), Int64.Type), 分檔 = Table.AddColumn(延遲, "延遲分檔", each if [延遲天數] = null then "未到貨" else if [延遲天數] <= 0 then "準時/提前" else if [延遲天數] <= 3 then "延遲1–3天" else if [延遲天數] <= 7 then "延遲4–7天" else "延遲8天以上", type text), 排序 = Table.AddColumn(分檔, "延遲分檔排序", each if [延遲分檔] = "未到貨" then 0 else if [延遲分檔] = "準時/提前" then 1 else if [延遲分檔] = "延遲1–3天" then 2 else if [延遲分檔] = "延遲4–7天" then 3 else 4, Int64.Type) in 排序
+
+	annotation PBI_ResultType = Table
+

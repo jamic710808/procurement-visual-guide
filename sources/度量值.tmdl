@@ -1,0 +1,1014 @@
+table 度量值
+	lineageTag: ea15b63b-ca55-4178-ba13-618eb79a166a
+
+	measure 採購金額 = SUM('事實_採購訂單'[採購金額])
+		formatString: #,##0
+		displayFolder: 01 支出
+		lineageTag: d2066e99-16e8-461c-b4dc-8a8a166b3a18
+
+	measure 採購金額萬元 = DIVIDE([採購金額], 10000)
+		formatString: #,##0.0
+		displayFolder: 01 支出
+		lineageTag: 64e14d11-f8c2-4afd-8382-54ce09cfa247
+
+	measure 採購訂單數 = DISTINCTCOUNT('事實_採購訂單'[採購單號])
+		formatString: #,##0
+		displayFolder: 01 支出
+		lineageTag: d09b6780-498a-4539-a6de-34cddd7b8f21
+
+	measure 採購數量 = SUM('事實_採購訂單'[採購數量])
+		formatString: #,##0.00
+		displayFolder: 01 支出
+		lineageTag: a5f484cf-b0cb-4b62-942d-cf62eefbe315
+
+	measure 單均採購金額 = DIVIDE([採購金額], [採購訂單數])
+		formatString: #,##0
+		displayFolder: 01 支出
+		lineageTag: 10f0bacd-c201-4911-9c57-fbce4a121c98
+
+	measure 覆蓋供應商數 = DISTINCTCOUNT('事實_採購訂單'[供應商ID])
+		formatString: #,##0
+		displayFolder: 01 支出
+		lineageTag: 54b0dfdc-9afd-41c8-86a6-172e1c2efe19
+
+	measure 覆蓋採購員數 = DISTINCTCOUNT('事實_採購訂單'[採購員])
+		formatString: #,##0
+		displayFolder: 01 支出
+		lineageTag: 5a5900b6-aff0-403f-866d-97913e6ec947
+
+	measure 月均採購金額 =
+			VAR _t = SUMMARIZE('事實_採購訂單', '維度_日期'[年月])
+			RETURN DIVIDE([採購金額], COUNTROWS(_t))
+		formatString: #,##0
+		displayFolder: 01 支出
+		lineageTag: 99834673-9824-444f-8e24-06410cc26606
+
+	measure 已開票金額 = SUM('事實_採購訂單'[發票金額])
+		formatString: #,##0
+		displayFolder: 01 支出
+		lineageTag: 1d64b457-bff0-4aff-8d45-9045d2507db2
+
+	measure 已開票金額萬元 = DIVIDE([已開票金額], 10000)
+		formatString: #,##0.0
+		displayFolder: 01 支出
+		lineageTag: 1e1d49a2-7040-46ec-a9be-9116deb68107
+
+	measure 開票率 = DIVIDE([已開票金額], [採購金額])
+		formatString: 0.0%
+		displayFolder: 01 支出
+		lineageTag: 274de382-3cb7-4b19-b103-2437e2b2eee4
+
+	measure 已開票訂單數 = CALCULATE(COUNTROWS('事實_採購訂單'), '事實_採購訂單'[發票已收] = "是")
+		formatString: #,##0
+		isHidden
+		displayFolder: 01 支出
+		lineageTag: 441b9f2f-e1c9-49aa-a8cc-9e03a2a722d3
+
+	measure 已付款訂單數 = CALCULATE(COUNTROWS('事實_採購訂單'), '事實_採購訂單'[已付款] = "是")
+		formatString: #,##0
+		isHidden
+		displayFolder: 01 支出
+		lineageTag: 995bf1c4-17e3-475c-8490-5d99e7ad4e1c
+
+	measure 付款完成率 = DIVIDE([已付款訂單數], [已開票訂單數])
+		formatString: 0.0%
+		displayFolder: 01 支出
+		lineageTag: 00ea15aa-64ce-43de-aba7-ed221f09b146
+
+	measure 未到貨訂單數 = CALCULATE(COUNTROWS('事實_採購訂單'), ISBLANK('事實_採購訂單'[實際到貨日]))
+		formatString: #,##0
+		displayFolder: 01 支出
+		lineageTag: fd79be63-920d-41f8-b9d4-b9d2b0a475e0
+
+	measure 行數合計 = SUM('事實_採購訂單'[行數])
+		formatString: #,##0
+		isHidden
+		displayFolder: 01 支出
+		lineageTag: b6c84916-8394-4c02-a64a-7c9547568630
+
+	measure 有支出供應商數 = COUNTROWS(FILTER(VALUES('維度_供應商'[供應商ID]), [採購金額] > 0))
+		formatString: #,##0
+		displayFolder: 02 供應商
+		lineageTag: 2b99c394-4688-4693-b564-7c92ceed40e7
+
+	measure 供應商平均支出 = DIVIDE([採購金額], [有支出供應商數])
+		formatString: #,##0
+		displayFolder: 02 供應商
+		lineageTag: 51ea149e-3b56-4315-bece-1aa51abf9be7
+
+	measure 支出佔比 = DIVIDE([採購金額], CALCULATE([採購金額], ALLSELECTED('維度_供應商')))
+		formatString: 0.0%
+		displayFolder: 02 供應商
+		lineageTag: 22cb621b-7db5-4327-8830-f74c973b4be9
+
+	measure 累計支出佔比 =
+			VAR _cur = [採購金額]
+			VAR _all = ALLSELECTED('維度_供應商')
+			VAR _sum = SUMX(FILTER(_all, [採購金額] >= _cur), [採購金額])
+			RETURN DIVIDE(_sum, CALCULATE([採購金額], _all))
+		formatString: 0.0%
+		displayFolder: 02 供應商
+		lineageTag: d1fc7d59-1e73-4bc4-a779-ff2ac966b954
+
+	measure 前1家集中度 =
+			VAR _all = ALLSELECTED('維度_供應商'[供應商ID])
+			VAR _tot = CALCULATE([採購金額], _all)
+			VAR _top = SUMX(TOPN(1, _all, [採購金額], DESC), [採購金額])
+			RETURN DIVIDE(_top, _tot)
+		formatString: 0.0%
+		displayFolder: 02 供應商
+		lineageTag: e6e764f2-b3b6-429a-8804-a1d8388f94ee
+
+	measure 前5家集中度 =
+			VAR _all = ALLSELECTED('維度_供應商'[供應商ID])
+			VAR _tot = CALCULATE([採購金額], _all)
+			VAR _top = SUMX(TOPN(5, _all, [採購金額], DESC), [採購金額])
+			RETURN DIVIDE(_top, _tot)
+		formatString: 0.0%
+		displayFolder: 02 供應商
+		lineageTag: 170e8b67-d7b5-48da-80f1-aa23084a307d
+
+	measure 前10家集中度 =
+			VAR _all = ALLSELECTED('維度_供應商'[供應商ID])
+			VAR _tot = CALCULATE([採購金額], _all)
+			VAR _top = SUMX(TOPN(10, _all, [採購金額], DESC), [採購金額])
+			RETURN DIVIDE(_top, _tot)
+		formatString: 0.0%
+		displayFolder: 02 供應商
+		lineageTag: ce42880a-bd5f-473f-bac0-ea2647dc6186
+
+	measure 供應商集中度HHI =
+			VAR _all = ALLSELECTED('維度_供應商'[供應商ID])
+			VAR _tot = CALCULATE([採購金額], _all)
+			RETURN SUMX(_all, DIVIDE([採購金額], _tot) ^ 2) * 10000
+		formatString: #,##0
+		displayFolder: 02 供應商
+		lineageTag: 623d8eff-ffbf-4bae-a490-5c70b54d3284
+
+	measure 高風險供應商支出佔比 =
+			VAR _all = CALCULATE([採購金額], ALL('維度_供應商'[風險等級]))
+			VAR _hi = CALCULATE([採購金額], FILTER(ALL('維度_供應商'[風險等級]), '維度_供應商'[風險等級] = "高"))
+			RETURN DIVIDE(_hi, _all)
+		formatString: 0.0%
+		displayFolder: 02 供應商
+		lineageTag: c1bcbd04-d2d5-43b7-b221-911abc6bbe01
+
+	measure 合格供方支出佔比 = DIVIDE(CALCULATE([採購金額], '維度_供應商'[是否合格供方] = "是"), [採購金額])
+		formatString: 0.0%
+		displayFolder: 02 供應商
+		lineageTag: 157cc7aa-4cfa-46fa-a492-984b20396b05
+
+	measure 高風險供應商數 = COUNTROWS(FILTER('維度_供應商', ('維度_供應商'[風險等級] = "高") && ([採購金額] > 0)))
+		formatString: #,##0
+		displayFolder: 02 供應商
+		lineageTag: 1fae019a-3fb0-4437-91ad-cdf5233d3274
+
+	measure 準時訂單數 = CALCULATE(COUNTROWS('事實_採購訂單'), '事實_採購訂單'[交期達成] = "是")
+		formatString: #,##0
+		displayFolder: 03 交付
+		lineageTag: 5acf9f65-0436-4c38-9efa-bb2240568412
+
+	measure 到貨訂單數 = CALCULATE(COUNTROWS('事實_採購訂單'), NOT ISBLANK('事實_採購訂單'[實際到貨日]))
+		formatString: #,##0
+		displayFolder: 03 交付
+		lineageTag: 01a439d8-6c5c-4d83-8515-7b289f8498aa
+
+	measure 交期達成率 = DIVIDE([準時訂單數], [到貨訂單數])
+		formatString: 0.0%
+		displayFolder: 03 交付
+		lineageTag: fb6f29ba-fa31-46cb-b551-4720ec27327f
+
+	measure 逾期訂單數 = CALCULATE(COUNTROWS('事實_採購訂單'), '事實_採購訂單'[延遲天數] > 0)
+		formatString: #,##0
+		displayFolder: 03 交付
+		lineageTag: 1cb2d44d-7ab3-4484-8a02-9e1ade7cd916
+
+	measure 逾期訂單佔比 = DIVIDE([逾期訂單數], [到貨訂單數])
+		formatString: 0.0%
+		displayFolder: 03 交付
+		lineageTag: 6fd9d885-1945-4ac9-8a36-32505998fa92
+
+	measure 平均延遲天數 = AVERAGEX(FILTER('事實_採購訂單', NOT ISBLANK('事實_採購訂單'[實際到貨日])), '事實_採購訂單'[延遲天數])
+		formatString: 0.00
+		displayFolder: 03 交付
+		lineageTag: ddda4390-8f45-49e1-b6d5-b5428cab2da6
+
+	measure 平均逾期天數 = AVERAGEX(FILTER('事實_採購訂單', '事實_採購訂單'[延遲天數] > 0), '事實_採購訂單'[延遲天數])
+		formatString: 0.0
+		displayFolder: 03 交付
+		lineageTag: f7c64085-e520-4e57-aaca-fcfc890806ba
+
+	measure 平均到貨週期 = AVERAGE('事實_收貨質檢'[到貨週期天數])
+		formatString: 0.0
+		displayFolder: 03 交付
+		lineageTag: 46bee400-b0a0-42ce-b0be-bbf5c7cd4f70
+
+	measure 收貨單數 = COUNTROWS('事實_收貨質檢')
+		formatString: #,##0
+		displayFolder: 04 質量
+		lineageTag: 0f30dfd4-38c0-4fcd-b71a-8336ff7e1166
+
+	measure 到貨數量 = SUM('事實_收貨質檢'[到貨數量])
+		formatString: #,##0
+		displayFolder: 04 質量
+		lineageTag: feead004-b5a5-404c-a174-cbb52bd862fb
+
+	measure 不良數量 = SUM('事實_收貨質檢'[不良數量])
+		formatString: #,##0
+		displayFolder: 04 質量
+		lineageTag: 7cf10c44-8d1a-4ac2-a1d4-13c811d4e6e1
+
+	measure 不良率 = DIVIDE([不良數量], [到貨數量])
+		formatString: 0.00%
+		displayFolder: 04 質量
+		lineageTag: 63c1432c-f517-42ef-82b3-30ed880b773b
+
+	measure 退貨單數 = CALCULATE(COUNTROWS('事實_收貨質檢'), '事實_收貨質檢'[是否退貨] = "是")
+		formatString: #,##0
+		displayFolder: 04 質量
+		lineageTag: ed809ad2-e1de-41d1-ba1a-7283b130761e
+
+	measure 退貨率 = DIVIDE([退貨單數], [收貨單數])
+		formatString: 0.0%
+		displayFolder: 04 質量
+		lineageTag: 2f333a30-0732-430d-bc8b-64095e2460e1
+
+	measure 質檢合格率 = DIVIDE(CALCULATE(COUNTROWS('事實_收貨質檢'), '事實_收貨質檢'[質檢結果] = "合格"), [收貨單數])
+		formatString: 0.0%
+		displayFolder: 04 質量
+		lineageTag: fc11daf7-d001-4aa5-af1e-1a18240438ed
+
+	measure 讓步接收率 = DIVIDE(CALCULATE(COUNTROWS('事實_收貨質檢'), '事實_收貨質檢'[質檢結果] = "讓步接收"), [收貨單數])
+		formatString: 0.0%
+		displayFolder: 04 質量
+		lineageTag: e5df25bf-64c4-402e-8de7-03a0409ed906
+
+	measure 調價事件數 = COUNTROWS('事實_價格變動日誌')
+		formatString: #,##0
+		displayFolder: 05 價格
+		lineageTag: 9947df1e-fcb5-422b-b672-40b32f3f8299
+
+	measure 平均調價幅度 = AVERAGE('事實_價格變動日誌'[變動幅度])
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 05 價格
+		lineageTag: 2a255329-b118-43ba-84da-cff83ae7d164
+
+	measure 漲價事件數 = CALCULATE(COUNTROWS('事實_價格變動日誌'), '事實_價格變動日誌'[變動幅度] > 0)
+		formatString: #,##0
+		displayFolder: 05 價格
+		lineageTag: 26f8918e-63db-46a3-b0da-79d90d234dce
+
+	measure 漲價佔比 = DIVIDE([漲價事件數], [調價事件數])
+		formatString: 0.0%
+		displayFolder: 05 價格
+		lineageTag: f5ceabe7-964b-42ee-a411-9f094a3e3dfc
+
+	measure 平均漲價幅度 = CALCULATE(AVERAGE('事實_價格變動日誌'[變動幅度]), '事實_價格變動日誌'[變動幅度] > 0)
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 05 價格
+		lineageTag: 06ac14d1-7673-41d2-85e5-0637c9a0213e
+
+	measure 平均降價幅度 = CALCULATE(AVERAGE('事實_價格變動日誌'[變動幅度]), '事實_價格變動日誌'[變動幅度] < 0)
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 05 價格
+		lineageTag: d47aa092-bfc9-43bb-ba49-2c3440f2a3fb
+
+	measure 價格指數 =
+			VAR _cur = MAX('維度_日期'[年月])
+			VAR _t = CALCULATETABLE(
+			            ADDCOLUMNS(VALUES('維度_日期'[年月]), "@r", CALCULATE([平均調價幅度])),
+			            ALL('維度_日期'), '維度_日期'[年月] <= _cur)
+			VAR _acc = SUMX(_t, LN(1 + [@r]))
+			RETURN IF(COUNTROWS(_t) = 0, BLANK(), 100 * EXP(_acc))
+		formatString: 0.00
+		displayFolder: 05 價格
+		lineageTag: 2de3a412-f7ac-400e-b9ec-4a1797d460e9
+
+	measure 基期調價幅度合計 = SUM('事實_價格變動日誌'[變動幅度])
+		formatString: +0.00%;-0.00%;0.00%
+		isHidden
+		displayFolder: 05 價格
+		lineageTag: 2a81be77-c587-4b3b-b5ba-8834875bbe52
+
+	measure 申請單數 = COUNTROWS('事實_採購申請')
+		formatString: #,##0
+		displayFolder: 06 審批
+		lineageTag: eb58fbd1-3207-40ff-892a-a66ce286b15c
+
+	measure 已轉採購單數 = CALCULATE(COUNTROWS('事實_採購申請'), '事實_採購申請'[審批狀態] = "已轉採購單")
+		formatString: #,##0
+		displayFolder: 06 審批
+		lineageTag: 33cc768c-deee-4b9d-8083-d1f913d04606
+
+	measure 轉採購單率 = DIVIDE([已轉採購單數], [申請單數])
+		formatString: 0.0%
+		displayFolder: 06 審批
+		lineageTag: 5fcff063-84fb-4868-a49d-79658264ce78
+
+	measure 駁回率 = DIVIDE(CALCULATE(COUNTROWS('事實_採購申請'), '事實_採購申請'[審批狀態] = "已駁回"), [申請單數])
+		formatString: 0.0%
+		displayFolder: 06 審批
+		lineageTag: 1dd8b349-863d-49d9-9c59-208abaacdd1a
+
+	measure 取消率 = DIVIDE(CALCULATE(COUNTROWS('事實_採購申請'), '事實_採購申請'[審批狀態] = "已取消"), [申請單數])
+		formatString: 0.0%
+		displayFolder: 06 審批
+		lineageTag: 0638e251-1a52-44b6-b444-1575dca783df
+
+	measure 平均審批時長小時 = DIVIDE(AVERAGE('事實_採購申請'[審批耗時分鐘]), 60)
+		formatString: 0.0
+		displayFolder: 06 審批
+		lineageTag: a5d16c4d-d81c-434c-a8ac-a7b6a77a3037
+
+	measure 審批時長P90小時 = DIVIDE(PERCENTILE.INC('事實_採購申請'[審批耗時分鐘], 0.9), 60)
+		formatString: 0.0
+		displayFolder: 06 審批
+		lineageTag: d47b9159-9117-4f26-8971-19673add797c
+
+	measure 審批超12小時佔比 =
+			DIVIDE(CALCULATE(COUNTROWS('事實_採購申請'), '事實_採購申請'[審批耗時分鐘] > 720),
+			       CALCULATE(COUNTROWS('事實_採購申請'), NOT ISBLANK('事實_採購申請'[審批耗時分鐘])))
+		formatString: 0.0%
+		displayFolder: 06 審批
+		lineageTag: d4852b2e-9149-4dc6-ae53-23dc31907a5f
+
+	measure 平均申請提前期 = AVERAGE('事實_採購申請'[申請提前期天數])
+		formatString: 0.0
+		displayFolder: 06 審批
+		lineageTag: a7a38311-b2a7-4747-9b1e-30ccd2021ecf
+
+	measure 審批記錄缺失率 = DIVIDE(CALCULATE(COUNTROWS('事實_採購申請'), ISBLANK('事實_採購申請'[審批耗時分鐘])), [申請單數])
+		formatString: 0.0%
+		displayFolder: 06 審批
+		lineageTag: c875c226-b619-4e9e-ae5c-1ae2b0b5e56f
+
+	measure _期間標籤 =
+			VAR _minD = MIN('維度_日期'[日期])
+			VAR _maxD = MAX('維度_日期'[日期])
+			RETURN IF(ISBLANK(_minD), "無資料", FORMAT(_minD, "yyyy-MM") & " ~ " & FORMAT(_maxD, "yyyy-MM"))
+		formatString: @
+		isHidden
+		displayFolder: 99 輔助
+		lineageTag: 02b973d0-35df-48b9-96e2-730bd09b9994
+
+	measure 支出總覽頁面標題 = "<style>.nev-title,.nev-title *{box-sizing:border-box}.nev-title{height:78px;display:flex;align-items:center;gap:18px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif}.nev-title-symbol{color:#b5a6ff;display:flex;align-items:center;padding:8px 16px 8px 0;border-right:1px solid #343454}.nev-title-eyebrow{font-size:11px;line-height:17px;color:#8e9dbf;letter-spacing:2px;margin-bottom:4px}.nev-title-line{display:flex;align-items:center;gap:18px;white-space:nowrap}.nev-title-name{font-size:28px;line-height:36px;font-weight:650;letter-spacing:1px}.nev-title-question{font-size:16px;line-height:22px;font-weight:400;color:#9ec9e4;border-left:1px solid #343454;padding-left:18px}</style><div class='nev-title'><div class='nev-title-symbol'><svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3 19V5M3 19h18M7 15l4-5 4 2 6-8M16 4h5v5'/></svg></div><div><div class='nev-title-eyebrow'>採購分析 / 01 支出與結構</div><div class='nev-title-line'><span class='nev-title-name'>採購支出總覽</span><span class='nev-title-question'>錢花在哪</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\頁面標題
+		lineageTag: b1bc5a92-a010-4552-9265-96bb5916f0fa
+
+	measure 供應商風險頁面標題 = "<style>.nev-title,.nev-title *{box-sizing:border-box}.nev-title{height:78px;display:flex;align-items:center;gap:18px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif}.nev-title-symbol{color:#b5a6ff;display:flex;align-items:center;padding:8px 16px 8px 0;border-right:1px solid #343454}.nev-title-eyebrow{font-size:11px;line-height:17px;color:#8e9dbf;letter-spacing:2px;margin-bottom:4px}.nev-title-line{display:flex;align-items:center;gap:18px;white-space:nowrap}.nev-title-name{font-size:28px;line-height:36px;font-weight:650;letter-spacing:1px}.nev-title-question{font-size:16px;line-height:22px;font-weight:400;color:#9ec9e4;border-left:1px solid #343454;padding-left:18px}</style><div class='nev-title'><div class='nev-title-symbol'><svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3 21V8l7-5 7 5v13M10 21v-6h4v6M3 21h18'/></svg></div><div><div class='nev-title-eyebrow'>採購分析 / 02 供應商與風險</div><div class='nev-title-line'><span class='nev-title-name'>供應商集中度與風險</span><span class='nev-title-question'>依賴誰，風險多大</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\頁面標題
+		lineageTag: 0f5c14a1-511b-47da-b497-b9ca041d8aa2
+
+	measure 交付質量頁面標題 = "<style>.nev-title,.nev-title *{box-sizing:border-box}.nev-title{height:78px;display:flex;align-items:center;gap:18px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif}.nev-title-symbol{color:#b5a6ff;display:flex;align-items:center;padding:8px 16px 8px 0;border-right:1px solid #343454}.nev-title-eyebrow{font-size:11px;line-height:17px;color:#8e9dbf;letter-spacing:2px;margin-bottom:4px}.nev-title-line{display:flex;align-items:center;gap:18px;white-space:nowrap}.nev-title-name{font-size:28px;line-height:36px;font-weight:650;letter-spacing:1px}.nev-title-question{font-size:16px;line-height:22px;font-weight:400;color:#9ec9e4;border-left:1px solid #343454;padding-left:18px}</style><div class='nev-title'><div class='nev-title-symbol'><svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M1 3h13v13H1zM14 8h5l4 4v4h-9z'/><circle cx='5.5' cy='19' r='2'/><circle cx='18.5' cy='19' r='2'/></svg></div><div><div class='nev-title-eyebrow'>採購分析 / 03 交付與質量</div><div class='nev-title-line'><span class='nev-title-name'>交期達成與到貨質量</span><span class='nev-title-question'>到貨準時嗎，質量穩嗎</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\頁面標題
+		lineageTag: a4c9cab7-5634-4fa2-8dfc-72701b65f3d0
+
+	measure 價格調價頁面標題 = "<style>.nev-title,.nev-title *{box-sizing:border-box}.nev-title{height:78px;display:flex;align-items:center;gap:18px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif}.nev-title-symbol{color:#b5a6ff;display:flex;align-items:center;padding:8px 16px 8px 0;border-right:1px solid #343454}.nev-title-eyebrow{font-size:11px;line-height:17px;color:#8e9dbf;letter-spacing:2px;margin-bottom:4px}.nev-title-line{display:flex;align-items:center;gap:18px;white-space:nowrap}.nev-title-name{font-size:28px;line-height:36px;font-weight:650;letter-spacing:1px}.nev-title-question{font-size:16px;line-height:22px;font-weight:400;color:#9ec9e4;border-left:1px solid #343454;padding-left:18px}</style><div class='nev-title'><div class='nev-title-symbol'><svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3 17l6-6 4 4 8-8'/><path d='M15 7h6v6'/></svg></div><div><div class='nev-title-eyebrow'>採購分析 / 04 價格與成本</div><div class='nev-title-line'><span class='nev-title-name'>採購價格與調價趨勢</span><span class='nev-title-question'>價格在漲還是跌</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\頁面標題
+		lineageTag: 68e9a7b3-57ff-4170-a5c4-8f7a41761625
+
+	measure 審批效率頁面標題 = "<style>.nev-title,.nev-title *{box-sizing:border-box}.nev-title{height:78px;display:flex;align-items:center;gap:18px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif}.nev-title-symbol{color:#b5a6ff;display:flex;align-items:center;padding:8px 16px 8px 0;border-right:1px solid #343454}.nev-title-eyebrow{font-size:11px;line-height:17px;color:#8e9dbf;letter-spacing:2px;margin-bottom:4px}.nev-title-line{display:flex;align-items:center;gap:18px;white-space:nowrap}.nev-title-name{font-size:28px;line-height:36px;font-weight:650;letter-spacing:1px}.nev-title-question{font-size:16px;line-height:22px;font-weight:400;color:#9ec9e4;border-left:1px solid #343454;padding-left:18px}</style><div class='nev-title'><div class='nev-title-symbol'><svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='7' height='6' rx='1'/><rect x='14' y='3' width='7' height='6' rx='1'/><rect x='8' y='15' width='8' height='6' rx='1'/><path d='M6.5 9v3h11V9M12 12v3'/></svg></div><div><div class='nev-title-eyebrow'>採購分析 / 05 流程與效率</div><div class='nev-title-line'><span class='nev-title-name'>採購申請與審批效率</span><span class='nev-title-question'>單據卡在哪一環</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\頁面標題
+		lineageTag: 816a6db9-6661-4490-9214-06427361338a
+
+	measure 採購總額指標卡片 =
+			VAR _v = DIVIDE([採購金額], 100000000)
+			VAR _b = "月均 " & FORMAT(DIVIDE([月均採購金額], 100000000), "0.00") & " 億元"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>採購總額</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.00")) & "<span class='nev-kpi-unit'>億元</span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: a167ab72-4ced-46ac-a870-d97c344552fc
+
+	measure 採購訂單數指標卡片 =
+			VAR _v = [採購訂單數]
+			VAR _b = "單均 " & FORMAT(DIVIDE([單均採購金額], 10000), "0.0") & " 萬元"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>採購訂單數</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "#,##0")) & "<span class='nev-kpi-unit'>張</span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: b98234e1-8c23-48cd-809d-d6eaa5d45bcc
+
+	measure 覆蓋供應商數指標卡片 =
+			VAR _v = [有支出供應商數]
+			VAR _b = "採購員 " & FORMAT([覆蓋採購員數], "0") & " 人"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>有支出供應商</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "#,##0")) & "<span class='nev-kpi-unit'>家</span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 24d30995-c58f-4526-9353-b1c06a164523
+
+	measure 開票率指標卡片 =
+			VAR _v = [開票率]
+			VAR _b = "付款完成 " & FORMAT([付款完成率], "0.0%")
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>已開票金額佔比</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 87cd41ab-a467-46ef-baba-bd43df351960
+
+	measure 前5家集中度指標卡片 =
+			VAR _v = [前5家集中度]
+			VAR _b = "HHI " & FORMAT([供應商集中度HHI], "#,##0") & IF([供應商集中度HHI] < 1500, " · 分散", IF([供應商集中度HHI] < 2500, " · 中等", " · 集中"))
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>前 5 家供應商集中度</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 35f98531-f29f-46a0-890f-7a76a549a7d1
+
+	measure 前1家集中度指標卡片 =
+			VAR _v = [前1家集中度]
+			VAR _b = "前 10 家合計 " & FORMAT([前10家集中度], "0.0%")
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>最大供應商份額</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 950c415b-4641-4452-8b91-9bd3e4cebbbd
+
+	measure 高風險支出佔比指標卡片 =
+			VAR _v = [高風險供應商支出佔比]
+			VAR _b = "高風險 " & FORMAT([高風險供應商數], "0") & " 家有支出"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>高風險供應商支出佔比</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 6b8fe4e1-b25c-4557-a4b7-ce3f46a992c0
+
+	measure 供應商平均支出指標卡片 =
+			VAR _v = [有支出供應商數]
+			VAR _b = "平均 " & FORMAT(DIVIDE([供應商平均支出], 10000), "#,##0") & " 萬元 / 家"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>有支出供應商</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "#,##0")) & "<span class='nev-kpi-unit'>家</span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 35a59285-8b30-4e9e-ac7e-226a67b4078f
+
+	measure 交期達成率指標卡片 =
+			VAR _v = [交期達成率]
+			VAR _b = "逾期 " & FORMAT([逾期訂單數], "#,##0") & " 單"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>交期達成率</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 935fc5e7-75a3-446e-aeb0-5f84dc513384
+
+	measure 逾期訂單佔比指標卡片 =
+			VAR _v = [逾期訂單佔比]
+			VAR _b = "平均逾期 " & FORMAT([平均逾期天數], "0.0") & " 天"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>逾期訂單佔比</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 19843635-87db-4555-a41c-96658f6b9170
+
+	measure 不良率指標卡片 =
+			VAR _v = [不良率]
+			VAR _b = "退貨率 " & FORMAT([退貨率], "0.0%")
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>到貨不良率</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.00%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 580ae13f-d013-4d80-9b3b-ad8da1fadca3
+
+	measure 平均到貨週期指標卡片 =
+			VAR _v = [平均到貨週期]
+			VAR _b = "質檢單 " & FORMAT([收貨單數], "#,##0") & " 張"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>平均到貨週期</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0")) & "<span class='nev-kpi-unit'>天</span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: bcfbf3cd-5e20-40d9-b540-c1c848d21ebc
+
+	measure 平均調價幅度指標卡片 =
+			VAR _v = [平均調價幅度]
+			VAR _b = "調價 " & FORMAT([調價事件數], "#,##0") & " 次"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>平均調價幅度</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "+0.00%;-0.00%;0.00%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: bf29bade-3646-4cf6-b00d-ae5f3dfeb1b2
+
+	measure 價格指數指標卡片 =
+			VAR _v = [價格指數]
+			VAR _b = "較基期 " & FORMAT([價格指數] - 100, "+0.0;-0.0;0.0") & " 點"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>價格指數（2023-01 = 100）</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.00")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 2edd916b-55e9-46bf-b1cb-33da9c7a8ce7
+
+	measure 漲價佔比指標卡片 =
+			VAR _v = [漲價佔比]
+			VAR _b = "漲價 " & FORMAT([漲價事件數], "#,##0") & " 次"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>漲價事件佔比</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: d21ef6e0-fb67-4e9b-a483-80044b1c8647
+
+	measure 平均降價幅度指標卡片 =
+			VAR _v = [平均降價幅度]
+			VAR _b = "平均漲價 " & FORMAT([平均漲價幅度], "+0.00%;-0.00%;0.00%")
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>平均降價幅度</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "+0.00%;-0.00%;0.00%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 1464356b-993d-4c2d-8ffe-2a69cf03150a
+
+	measure 申請單數指標卡片 =
+			VAR _v = [申請單數]
+			VAR _b = "轉採購單率 " & FORMAT([轉採購單率], "0.0%")
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>採購申請單數</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "#,##0")) & "<span class='nev-kpi-unit'>單</span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: 2abe4d02-7b0a-451a-90b2-26719c6263e5
+
+	measure 平均審批時長指標卡片 =
+			VAR _v = [平均審批時長小時]
+			VAR _b = "P90 " & FORMAT([審批時長P90小時], "0.0") & " 小時"
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>平均審批時長</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0")) & "<span class='nev-kpi-unit'>小時</span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: f6799e2c-a2cb-453c-8e5b-416561736292
+
+	measure 駁回率指標卡片 =
+			VAR _v = [駁回率]
+			VAR _b = "取消 " & FORMAT([取消率], "0.0%")
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>申請駁回率</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0%")) & "<span class='nev-kpi-unit'></span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: eac82ce1-4e25-4b17-9c88-e14b6b5b670a
+
+	measure 平均申請提前期指標卡片 =
+			VAR _v = [平均申請提前期]
+			VAR _b = "超 12 小時 " & FORMAT([審批超12小時佔比], "0.0%")
+			RETURN "<style>.nev-kpi,.nev-kpi *{box-sizing:border-box}.nev-kpi{height:112px;width:100%;padding:16px 20px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Segoe UI','Microsoft YaHei',sans-serif;overflow:hidden}.nev-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nev-kpi-label{font-size:15px;color:#aab8da;font-weight:600;white-space:nowrap}.nev-kpi-period{font-size:11px;color:#8191b4;white-space:nowrap}.nev-kpi-row{display:flex;align-items:center;gap:12px;white-space:nowrap}.nev-kpi-value{font-size:34px;line-height:42px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}.nev-kpi-unit{font-size:15px;font-weight:400;letter-spacing:0;margin-left:4px}.nev-kpi-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:5px;font-size:12px;line-height:17px;font-weight:600;letter-spacing:0;white-space:nowrap}.nev-kpi-badge small{font-size:10px;font-weight:400;opacity:.85}.nev-up{color:#48d5ad;background:rgba(35,192,144,.13)}.nev-down{color:#ff7f91;background:rgba(239,91,118,.14)}.nev-flat{color:#aab8da;background:rgba(147,163,198,.10)}.nev-share{color:#79d8ef;background:rgba(93,200,232,.12)}</style><div class='nev-kpi'><div class='nev-kpi-top'><span class='nev-kpi-label'>平均申請提前期</span><span class='nev-kpi-period'>" & [_期間標籤] & "</span></div><div class='nev-kpi-row'><span class='nev-kpi-value'>" & IF(ISBLANK(_v), "—", FORMAT(_v, "0.0")) & "<span class='nev-kpi-unit'>天</span></span><span class='nev-kpi-badge nev-share'>" & _b & "</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\指標卡
+		lineageTag: f6554b07-5b8a-4648-a97c-51a1d6533381
+
+	measure 首頁採購全景卡片 = "<style>.nev-wrap,.nev-wrap *{box-sizing:border-box}.nev-wrap{display:flex;gap:20px;font-family:Segoe UI,Microsoft YaHei,sans-serif;padding:8px;height:164px}.nev-tile{--accent:#B7A8FF;position:relative;overflow:hidden;flex:1;min-width:0;padding:17px 23px;background:linear-gradient(125deg,rgba(34,46,83,.24),rgba(9,17,39,.16));border:1px solid rgba(169,187,242,.24);border-radius:13px;color:#E2E9FF;box-shadow:inset 0 1px 0 rgba(230,239,255,.1),0 6px 20px rgba(1,6,24,.08);animation:nev-rise 1.1s ease both}.nev-tile:before{content:'';position:absolute;top:0;left:23px;width:72px;height:2px;background:linear-gradient(90deg,var(--accent),transparent)}.nev-tile:after{content:'';position:absolute;right:13px;bottom:13px;width:12px;height:12px;border-right:1px solid var(--accent);border-bottom:1px solid var(--accent);opacity:.5}.nev-head{display:flex;align-items:center;justify-content:space-between}.nev-icon{color:var(--accent);opacity:.85;display:flex}.nev-value{font-size:42px;font-weight:600;letter-spacing:-1px;color:#F2F5FF;margin-top:5px;line-height:1.12;font-variant-numeric:tabular-nums;text-shadow:0 0 16px rgba(139,169,255,.15)}.nev-label{font-size:14px;letter-spacing:1.5px;color:#C7D3EC}.nev-note{font-size:11px;color:#AABAD9;margin-top:9px;letter-spacing:.4px;display:flex;align-items:center;gap:7px}.nev-note:before{content:'';width:14px;height:2px;background:var(--accent);opacity:.7}.nev-tile:nth-child(2){--accent:#78DDF8}.nev-tile:nth-child(3){--accent:#77DEC8}.nev-tile:nth-child(4){--accent:#AFCBFF}@keyframes nev-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.nev-tile{animation:none}}</style><div class='nev-wrap'><div class='nev-tile' style='animation-delay:0.0s'><div class='nev-head'><div class='nev-label'>採購總額</div><span class='nev-icon'><svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'/></svg></span></div><div class='nev-value'>" & FORMAT(DIVIDE([採購金額], 100000000), "0.00") & "<span style='font-size:18px;margin-left:4px'>億元</span></div><div class='nev-note'>" & FORMAT([採購訂單數], "#,##0") & " 張訂單 · " & [_期間標籤] & "</div></div>" & "<div class='nev-tile' style='animation-delay:0.18s'><div class='nev-head'><div class='nev-label'>交期達成率</div><span class='nev-icon'><svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg></span></div><div class='nev-value'>" & FORMAT([交期達成率], "0.0%") & "</div><div class='nev-note'>" & FORMAT([逾期訂單數], "#,##0") & " 單逾期</div></div>" & "<div class='nev-tile' style='animation-delay:0.36s'><div class='nev-head'><div class='nev-label'>到貨不良率</div><span class='nev-icon'><svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z'/><path d='M9 12l2 2 4-4'/></svg></span></div><div class='nev-value'>" & FORMAT([不良率], "0.00%") & "</div><div class='nev-note'>退貨率 " & FORMAT([退貨率], "0.0%") & "</div></div>" & "<div class='nev-tile' style='animation-delay:0.54s'><div class='nev-head'><div class='nev-label'>高風險支出</div><span class='nev-icon'><svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 4l9 16H3z'/><path d='M12 10v4M12 17h.01'/></svg></span></div><div class='nev-value'>" & FORMAT([高風險供應商支出佔比], "0.0%") & "</div><div class='nev-note'>" & FORMAT([高風險供應商數], "0") & " 家高風險供應商</div></div>" & "</div>"
+		formatString: @
+		displayFolder: 展示輔助\HTML卡片\首頁
+		lineageTag: 87f109f9-05a7-44e2-ae6b-dec0c9a6b2e3
+
+	measure 支出結構洞察 =
+			VAR _n = [採購金額]
+			VAR _mt = ADDCOLUMNS(VALUES('維度_日期'[年月]), "@v", CALCULATE([採購金額]))
+			VAR _mmax = MAXX(_mt, [@v])
+			VAR _mname = CONCATENATEX(FILTER(_mt, [@v] = _mmax), '維度_日期'[年月], " / ")
+			VAR _mshare = DIVIDE(_mmax, [採購金額])
+			VAR _tt = ADDCOLUMNS(VALUES('維度_供應商'[供應商型別]), "@v", CALCULATE([採購金額]))
+			VAR _tmax = MAXX(_tt, [@v])
+			VAR _tname = CONCATENATEX(FILTER(_tt, [@v] = _tmax), '維度_供應商'[供應商型別], " / ")
+			VAR _tshare = DIVIDE(_tmax, [採購金額])
+			VAR _pt = ADDCOLUMNS(VALUES('事實_採購訂單'[付款條件]), "@v", CALCULATE([採購金額]))
+			VAR _pmax = MAXX(_pt, [@v])
+			VAR _pname = CONCATENATEX(FILTER(_pt, [@v] = _pmax), '事實_採購訂單'[付款條件], " / ")
+			VAR _pshare = DIVIDE(_pmax, [採購金額])
+			RETURN IF(_n > 0,
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-header'><span class='nev-bottom-heading'><svg xmlns='http://www.w3.org/2000/svg' width='21' height='21' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3 19V5M3 19h18M7 15l4-5 4 2 6-8M16 4h5v5'/></svg><strong>支出結構洞察</strong><span class='nev-bottom-subtitle'>錢流向誰 · 什麼時候花 · 怎麼付</span></span><span class='nev-bottom-context'>" & [_期間標籤] & " · " & FORMAT([採購訂單數], "#,##0") & " 張訂單" & "</span></div><div class='nev-bottom-grid'>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "採購總額 <strong>" & FORMAT(DIVIDE([採購金額], 100000000), "0.00") & " 億元</strong>" & "</div><div class='nev-bottom-detail'>" & FORMAT([採購訂單數], "#,##0") & " 張訂單 · 單均 " & FORMAT(DIVIDE([單均採購金額], 10000), "0.0") & " 萬元 · 覆蓋 " & FORMAT([有支出供應商數], "0") & " 家供應商。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "支出峰值在 <strong>" & _mname & "</strong>" & "</div><div class='nev-bottom-detail'>" & "當月 " & FORMAT(DIVIDE(_mmax, 10000), "#,##0") & " 萬元，佔所選期間 " & FORMAT(_mshare, "0.0%") & "；月均 " & FORMAT(DIVIDE([月均採購金額], 10000), "#,##0") & " 萬元。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "" & _tname & " 貢獻最大" & "</div><div class='nev-bottom-detail'>" & "按供應商型別佔 " & FORMAT(_tshare, "0.0%") & "，是支出結構的第一來源；型別越集中，議價空間越大，但也越依賴單一供應體系。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "" & _pname & " 最常用" & "</div><div class='nev-bottom-detail'>" & "按金額佔 " & FORMAT(_pshare, "0.0%") & "；已開票率 " & FORMAT([開票率], "0.0%") & "、已開票訂單付款完成 " & FORMAT([付款完成率], "0.0%") & "。" & "</div></div>" & "</div></div>",
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-empty'>當前篩選下沒有可用記錄，請調整右上方篩選條件。</div></div>"
+				)
+		formatString: @
+		displayFolder: 展示輔助\HTML洞察
+		lineageTag: 4ba558cb-ac37-48b9-ae66-f7f14e35cdc9
+
+	measure 供應商結構洞察 =
+			VAR _n = [採購金額]
+			VAR _st = ADDCOLUMNS(VALUES('維度_供應商'[供應商ID]), "@n", CALCULATE(SELECTEDVALUE('維度_供應商'[供應商名稱])), "@v", CALCULATE([採購金額]))
+			VAR _top = TOPN(1, _st, [@v], DESC)
+			VAR _topName = CONCATENATEX(_top, [@n], " / ")
+			VAR _topShare = DIVIDE(MAXX(_top, [@v]), [採購金額])
+			VAR _bt = ADDCOLUMNS(VALUES('維度_供應商'[供應商ID]), "@n", CALCULATE(SELECTEDVALUE('維度_供應商'[供應商名稱])), "@b", CALCULATE([不良率]))
+			VAR _bmax = MAXX(_bt, [@b])
+			VAR _bName = CONCATENATEX(FILTER(_bt, [@b] = _bmax), [@n], " / ")
+			VAR _judge = IF([供應商集中度HHI] < 1500, "高度分散", IF([供應商集中度HHI] < 2500, "中等集中", "高度集中"))
+			VAR _judgeTxt = IF([供應商集中度HHI] < 1500, "單一供應商中斷對總額的衝擊有限，但議價籌碼也被分散。", IF([供應商集中度HHI] < 2500, "核心供應商需要備選方案，集中度仍有最佳化空間。", "任何一家核心供應商流失都會直接衝擊供應，需儘快建立備份。"))
+			RETURN IF(_n > 0,
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-header'><span class='nev-bottom-heading'><svg xmlns='http://www.w3.org/2000/svg' width='21' height='21' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3 21V8l7-5 7 5v13M10 21v-6h4v6M3 21h18'/></svg><strong>供應商結構洞察</strong><span class='nev-bottom-subtitle'>集中度 · 風險敞口 · 質量短板</span></span><span class='nev-bottom-context'>" & FORMAT([有支出供應商數], "0") & " 家有支出供應商" & "</span></div><div class='nev-bottom-grid'>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "前 5 家集中度 <strong>" & FORMAT([前5家集中度], "0.0%") & "</strong>" & "</div><div class='nev-bottom-detail'>" & "HHI " & FORMAT([供應商集中度HHI], "#,##0") & "（" & _judge & "）：" & _judgeTxt & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "最大供應商 <strong>" & _topName & "</strong>" & "</div><div class='nev-bottom-detail'>" & "份額 " & FORMAT(_topShare, "0.0%") & "；前 1 家、前 5 家、前 10 家分別佔 " & FORMAT([前1家集中度], "0.0%") & "、" & FORMAT([前5家集中度], "0.0%") & "、" & FORMAT([前10家集中度], "0.0%") & "。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "高風險供應商支出 <strong>" & FORMAT([高風險供應商支出佔比], "0.0%") & "</strong>" & "</div><div class='nev-bottom-detail'>" & "共 " & FORMAT([高風險供應商數], "0") & " 家有實際支出；合格供方覆蓋 " & FORMAT([合格供方支出佔比], "0.0%") & " 的採購金額。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "質量短板 <strong>" & _bName & "</strong>" & "</div><div class='nev-bottom-detail'>" & "該供應商到貨不良率 " & FORMAT(_bmax, "0.00%") & "，是全體現有供應商中的最高值；結合交期表現可作為整改或替換的優先物件。" & "</div></div>" & "</div></div>",
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-empty'>當前篩選下沒有可用記錄，請調整右上方篩選條件。</div></div>"
+				)
+		formatString: @
+		displayFolder: 展示輔助\HTML洞察
+		lineageTag: 65315b9b-ad70-461b-8ccc-eeb9e7de809e
+
+	measure 交付質量洞察 =
+			VAR _n = [收貨單數]
+			VAR _bt = ADDCOLUMNS(VALUES('事實_採購訂單'[延遲分檔]), "@v", CALCULATE(COUNTROWS('事實_採購訂單')))
+			VAR _lb = FILTER(_bt, ('事實_採購訂單'[延遲分檔] <> "未到貨") && ('事實_採購訂單'[延遲分檔] <> "準時/提前"))
+			VAR _bmax = MAXX(_lb, [@v])
+			VAR _bName = CONCATENATEX(FILTER(_lb, [@v] = _bmax), '事實_採購訂單'[延遲分檔], " / ")
+			VAR _bShare = DIVIDE(_bmax, [逾期訂單數])
+			VAR _qt = ADDCOLUMNS(VALUES('事實_收貨質檢'[質檢結果]), "@v", CALCULATE(COUNTROWS('事實_收貨質檢')))
+			VAR _qmax = MAXX(_qt, [@v])
+			VAR _qname = CONCATENATEX(FILTER(_qt, [@v] = _qmax), '事實_收貨質檢'[質檢結果], " / ")
+			VAR _qshare = DIVIDE(_qmax, [收貨單數])
+			RETURN IF(_n > 0,
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-header'><span class='nev-bottom-heading'><svg xmlns='http://www.w3.org/2000/svg' width='21' height='21' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M1 3h13v13H1zM14 8h5l4 4v4h-9z'/><circle cx='5.5' cy='19' r='2'/><circle cx='18.5' cy='19' r='2'/></svg><strong>交付質量洞察</strong><span class='nev-bottom-subtitle'>準時率 · 延遲結構 · 到貨質量</span></span><span class='nev-bottom-context'>" & FORMAT([到貨訂單數], "#,##0") & " 張已到貨訂單" & "</span></div><div class='nev-bottom-grid'>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "準時率 <strong>" & FORMAT([交期達成率], "0.0%") & "</strong>" & "</div><div class='nev-bottom-detail'>" & FORMAT([準時訂單數], "#,##0") & " 張準時、" & FORMAT([逾期訂單數], "#,##0") & " 張逾期，" & FORMAT([到貨訂單數] - [準時訂單數], "#,##0") & " 張未按承諾日期到貨；未到貨 " & FORMAT([未到貨訂單數], "0") & " 張。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "延遲集中在 <strong>" & _bName & "</strong>" & "</div><div class='nev-bottom-detail'>" & FORMAT(_bmax, "#,##0") & " 張，佔逾期訂單 " & FORMAT(_bShare, "0.0%") & "；平均逾期 " & FORMAT([平均逾期天數], "0.0") & " 天，屬短期延遲為主。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "不良率 <strong>" & FORMAT([不良率], "0.00%") & "</strong>" & "</div><div class='nev-bottom-detail'>" & "到貨 " & FORMAT([到貨數量], "#,##0") & " 件、不良 " & FORMAT([不良數量], "#,##0") & " 件；質檢" & _qname & "佔 " & FORMAT(_qshare, "0.0%") & "，退貨率 " & FORMAT([退貨率], "0.0%") & "。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "平均到貨 <strong>" & FORMAT([平均到貨週期], "0.0") & " 天</strong>" & "</div><div class='nev-bottom-detail'>" & "從下單到收貨的平均週期；另有 " & FORMAT([未到貨訂單數], "0") & " 張訂單尚未到貨，已排除在準時率分母之外，避免高估交付水平。" & "</div></div>" & "</div></div>",
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-empty'>當前篩選下沒有可用記錄，請調整右上方篩選條件。</div></div>"
+				)
+		formatString: @
+		displayFolder: 展示輔助\HTML洞察
+		lineageTag: a8581a52-27aa-42ef-80f9-1e384691ae13
+
+	measure 價格趨勢洞察 =
+			VAR _n = [調價事件數]
+			VAR _cat = ADDCOLUMNS(VALUES('維度_物料'[物料類別]), "@v", CALCULATE([平均調價幅度]), "@c", CALCULATE([調價事件數]))
+			VAR _cmin = MINX(_cat, [@v])
+			VAR _cmax = MAXX(_cat, [@v])
+			VAR _downName = CONCATENATEX(FILTER(_cat, [@v] = _cmin), '維度_物料'[物料類別], " / ")
+			VAR _upName = CONCATENATEX(FILTER(_cat, [@v] = _cmax), '維度_物料'[物料類別], " / ")
+			VAR _type = ADDCOLUMNS(VALUES('事實_價格變動日誌'[變更型別]), "@v", CALCULATE([調價事件數]))
+			VAR _tmax = MAXX(_type, [@v])
+			VAR _tname = CONCATENATEX(FILTER(_type, [@v] = _tmax), '事實_價格變動日誌'[變更型別], " / ")
+			RETURN IF(_n > 0,
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-header'><span class='nev-bottom-heading'><svg xmlns='http://www.w3.org/2000/svg' width='21' height='21' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3 17l6-6 4 4 8-8'/><path d='M15 7h6v6'/></svg><strong>價格趨勢洞察</strong><span class='nev-bottom-subtitle'>淨漲跌 · 品類差異 · 變更動因</span></span><span class='nev-bottom-context'>" & FORMAT([調價事件數], "#,##0") & " 條調價記錄" & "</span></div><div class='nev-bottom-grid'>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "平均調價 <strong>" & FORMAT([平均調價幅度], "+0.00%;-0.00%;0.00%") & "</strong>" & "</div><div class='nev-bottom-detail'>" & FORMAT([調價事件數], "#,##0") & " 次調價中漲價 " & FORMAT([漲價事件數], "#,##0") & " 次（佔 " & FORMAT([漲價佔比], "0.0%") & "），平均漲 " & FORMAT([平均漲價幅度], "+0.00%") & "、平均降 " & FORMAT([平均降價幅度], "+0.00%") & "。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "價格指數 <strong>" & FORMAT([價格指數], "0.00") & "</strong>" & "</div><div class='nev-bottom-detail'>" & "以 2023-01 為 100 的鏈式指數，當前較基期 " & FORMAT([價格指數] - 100, "+0.0;-0.0;0.0") & " 點；指數按調價幅度累乘，反映同口徑下的價格水位變化。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "" & _downName & " 降幅最大" & "</div><div class='nev-bottom-detail'>" & "平均 " & FORMAT(_cmin, "+0.00%;-0.00%;0.00%") & "；相反 " & _upName & " 平均 " & FORMAT(_cmax, "+0.00%;-0.00%;0.00%") & "；品類間的反向走勢，說明成本壓力並非全面傳導。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "<strong>" & _tname & "</strong> 是最常見動因" & "</div><div class='nev-bottom-detail'>" & "共 " & FORMAT(_tmax, "#,##0") & " 次，佔全部調價的 " & FORMAT(DIVIDE(_tmax, [調價事件數]), "0.0%") & "；不同動因對應的可談判空間不同，批次議價類最值得覆盤。" & "</div></div>" & "</div></div>",
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-empty'>當前篩選下沒有可用記錄，請調整右上方篩選條件。</div></div>"
+				)
+		formatString: @
+		displayFolder: 展示輔助\HTML洞察
+		lineageTag: d75b2c4e-13ec-4b56-9f3b-cf2d582242fc
+
+	measure 審批效率洞察 =
+			VAR _n = [申請單數]
+			VAR _cc = ADDCOLUMNS(VALUES('維度_成本中心'[成本中心]), "@v", CALCULATE([平均審批時長小時]))
+			VAR _ccmax = MAXX(_cc, [@v])
+			VAR _ccmin = MINX(_cc, [@v])
+			VAR _ccmaxName = CONCATENATEX(FILTER(_cc, [@v] = _ccmax), '維度_成本中心'[成本中心], " / ")
+			VAR _ccminName = CONCATENATEX(FILTER(_cc, [@v] = _ccmin), '維度_成本中心'[成本中心], " / ")
+			VAR _mt = ADDCOLUMNS(VALUES('維度_日期'[年月]), "@v", CALCULATE([申請單數]))
+			VAR _mmax = MAXX(_mt, [@v])
+			VAR _mname = CONCATENATEX(FILTER(_mt, [@v] = _mmax), '維度_日期'[年月], " / ")
+			RETURN IF(_n > 0,
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-header'><span class='nev-bottom-heading'><svg xmlns='http://www.w3.org/2000/svg' width='21' height='21' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='7' height='6' rx='1'/><rect x='14' y='3' width='7' height='6' rx='1'/><rect x='8' y='15' width='8' height='6' rx='1'/><path d='M6.5 9v3h11V9M12 12v3'/></svg><strong>審批效率洞察</strong><span class='nev-bottom-subtitle'>時長分佈 · 透過率 · 計劃提前期</span></span><span class='nev-bottom-context'>" & FORMAT([申請單數], "#,##0") & " 張申請單" & "</span></div><div class='nev-bottom-grid'>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "平均審批 <strong>" & FORMAT([平均審批時長小時], "0.0") & " 小時</strong>" & "</div><div class='nev-bottom-detail'>" & "P90 為 " & FORMAT([審批時長P90小時], "0.0") & " 小時，" & FORMAT([審批超12小時佔比], "0.0%") & " 的單據超過 12 小時；審批本身基本在 1 天內完成，不是流程瓶頸。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "申請 <strong>" & FORMAT([申請單數], "#,##0") & " 單</strong>" & "</div><div class='nev-bottom-detail'>" & "已轉採購單 " & FORMAT([已轉採購單數], "#,##0") & " 單（" & FORMAT([轉採購單率], "0.0%") & "）；高峰月份為 " & _mname & "，當月 " & FORMAT(_mmax, "#,##0") & " 單。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "駁回率 <strong>" & FORMAT([駁回率], "0.0%") & "</strong>" & "</div><div class='nev-bottom-detail'>" & "取消率 " & FORMAT([取消率], "0.0%") & "；" & FORMAT([審批記錄缺失率], "0.0%") & " 的申請未記錄審批時長，做效率對比時已剔除這些記錄。" & "</div></div>" & "<div class='nev-bottom-cell'><div class='nev-bottom-head'>" & "平均提前期 <strong>" & FORMAT([平均申請提前期], "0.0") & " 天</strong>" & "</div><div class='nev-bottom-detail'>" & "最慢 " & _ccmaxName & "（" & FORMAT(_ccmax, "0.0") & " 小時），最快 " & _ccminName & "（" & FORMAT(_ccmin, "0.0") & " 小時）；成本中心之間的差異遠小於單據本身的提前期差異。" & "</div></div>" & "</div></div>",
+					"<style>.nev-bottom,.nev-bottom *{box-sizing:border-box;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}.nev-bottom{width:100%;min-height:168px;padding:16px 20px 18px;background:rgba(17,26,53,.96);border:1px solid #2a3454;border-radius:14px;color:#f1f4ff;font-family:'Microsoft YaHei','Segoe UI',sans-serif;backdrop-filter:blur(12px)}.nev-bottom-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;line-height:20px;font-weight:600}.nev-bottom-context{font-size:12px;font-weight:400;color:#aab8da}.nev-bottom-grid{display:grid;grid-template-columns:1fr 1fr 1.08fr 1.12fr;gap:22px}.nev-bottom-cell{min-width:0;padding-right:20px;border-right:1px solid #2a3454}.nev-bottom-cell:last-child{border:0;padding-right:0}.nev-bottom-head{font-size:18px;line-height:1.35;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}.nev-bottom-head strong{color:#b9acff;font-size:20px;font-weight:650}.nev-bottom-cell:nth-child(2) .nev-bottom-head{color:#8ad4f6}.nev-bottom-cell:last-child .nev-bottom-head{color:#98d6c5}.nev-bottom-detail{font-size:14px;line-height:1.5;color:#b4c0db;overflow-wrap:anywhere}.nev-bottom-empty{font-size:18px;line-height:1.6;padding:24px 0;color:#b4c0db}.nev-bottom-heading{display:flex;align-items:center;gap:10px;white-space:nowrap!important}.nev-bottom-heading svg{color:#b5a6ff;flex-shrink:0}.nev-bottom-heading strong{font-size:17px;letter-spacing:1px;font-weight:650;color:#d8d1ff}.nev-bottom-subtitle{font-size:12px;font-weight:400;color:#91a3c5;border-left:1px solid #3b4263;padding-left:12px;margin-left:4px;letter-spacing:.5px}.nev-bottom-context:before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#72d7fa;margin-right:7px;vertical-align:middle}</style><div class='nev-bottom'><div class='nev-bottom-empty'>當前篩選下沒有可用記錄，請調整右上方篩選條件。</div></div>"
+				)
+		formatString: @
+		displayFolder: 展示輔助\HTML洞察
+		lineageTag: e5feadb8-5032-413a-8a41-3e467385c682
+
+	/// 目前旗標為已開票、未付款的訂單筆數；訂單日期切片，不是歷史付款快照。
+	measure 已開票未付款單數 = COALESCE(COUNTROWS(FILTER('事實_採購訂單', '事實_採購訂單'[發票已收] = "是" && '事實_採購訂單'[已付款] = "否")), 0)
+		formatString: #,##0
+		displayFolder: 06 付款開票
+		lineageTag: 39abac6e-55b5-4de8-a7be-371a1160f64a
+
+	/// 未付款訂單的發票總額代理值；無實付、沖銷或部分付款資料，不能稱精確應付餘額。
+	measure 已開票未付款發票額 = SUMX(FILTER('事實_採購訂單', '事實_採購訂單'[發票已收] = "是" && '事實_採購訂單'[已付款] = "否"), '事實_採購訂單'[發票金額])
+		formatString: #,##0
+		displayFolder: 06 付款開票
+		lineageTag: 168038b7-984d-4dc7-85b6-4b3332f6a98d
+
+	/// 已開票未付款萬元
+	measure 已開票未付款萬元 = DIVIDE([已開票未付款發票額],10000)
+		formatString: #,##0.0
+		displayFolder: 06 付款開票
+		lineageTag: c4650423-c901-40b8-aa42-c45ba5aea8ee
+
+	/// 已開票已付款發票額
+	measure 已開票已付款發票額 = SUMX(FILTER('事實_採購訂單', '事實_採購訂單'[發票已收] = "是" && '事實_採購訂單'[已付款] = "是"), '事實_採購訂單'[發票金額])
+		formatString: #,##0
+		displayFolder: 06 付款開票
+		lineageTag: 9e026da2-defc-4b0a-94f8-45cd1ec6a138
+
+	/// 已開票已付款萬元
+	measure 已開票已付款萬元 = DIVIDE([已開票已付款發票額],10000)
+		formatString: #,##0.0
+		displayFolder: 06 付款開票
+		lineageTag: 54ce90c2-a242-406f-98d0-da8c2c9d8918
+
+	/// 未付款開票金額佔比
+	measure 未付款開票金額佔比 = DIVIDE([已開票未付款發票額],[已開票金額])
+		formatString: 0.0%
+		displayFolder: 06 付款開票
+		lineageTag: 13d58843-c160-4102-92b9-677faa98ac20
+
+	/// 尚未收到發票訂單的採購總額，不是應付帳款。
+	measure 未開票訂單金額 = SUMX(FILTER('事實_採購訂單', '事實_採購訂單'[發票已收] = "否"), '事實_採購訂單'[採購金額])
+		formatString: #,##0
+		displayFolder: 06 付款開票
+		lineageTag: fc36ebd3-03d5-4f78-8ec5-80bff0639147
+
+	/// 未開票訂單萬元
+	measure 未開票訂單萬元 = DIVIDE([未開票訂單金額],10000)
+		formatString: #,##0.0
+		displayFolder: 06 付款開票
+		lineageTag: 56098c86-15f8-41af-b4e1-232b87823c85
+
+	/// 已開票訂單的發票額減採購額；不同口徑或部分開票都可能造成差異，不直接判錯。
+	measure 開票與訂單金額差額 = SUMX(FILTER('事實_採購訂單', '事實_採購訂單'[發票已收] = "是"), COALESCE('事實_採購訂單'[發票金額],0)-'事實_採購訂單'[採購金額])
+		formatString: #,##0
+		displayFolder: 06 付款開票
+		lineageTag: b868eac8-ccef-4a85-bd97-961ab3dc02b6
+
+	/// 開票與訂單差額萬元
+	measure 開票與訂單差額萬元 = DIVIDE([開票與訂單金額差額],10000)
+		formatString: #,##0.0
+		displayFolder: 06 付款開票
+		lineageTag: 5c4c5328-9151-4e8e-8ee9-32fd7d0b74f8
+
+	/// 已開票訂單付款率
+	measure 已開票訂單付款率 = DIVIDE([已開票訂單數]-[已開票未付款單數],[已開票訂單數])
+		formatString: 0.0%
+		displayFolder: 06 付款開票
+		lineageTag: e338a48c-ca6b-40e5-a4cd-ef09421ce1c0
+
+	/// 全模型最大訂單日期作為資料觀察基準，忽略切片器；目前未到貨狀態，不重建歷史積壓。
+	measure 積壓觀察基準日 = CALCULATE(MAX('事實_採購訂單'[訂單日期]), REMOVEFILTERS())
+		formatString: yyyy-MM-dd
+		displayFolder: 07 在途積壓
+		lineageTag: d9be7124-5a7f-44a9-a9b6-3a0f3824f398
+
+	/// 在途未到訂單數
+	measure 在途未到訂單數 = COALESCE(COUNTROWS(FILTER('事實_採購訂單', ISBLANK('事實_採購訂單'[實際到貨日]) && '事實_採購訂單'[訂單狀態] <> "已關閉")), 0)
+		formatString: #,##0
+		displayFolder: 07 在途積壓
+		lineageTag: 3cd031e5-a457-476a-87a0-3b55d38976aa
+
+	/// 未到貨且未關閉訂單的整筆訂單額；無剩餘未交數量，不是精確未交金額。
+	measure 在途未到訂單額 = SUMX(FILTER('事實_採購訂單', ISBLANK('事實_採購訂單'[實際到貨日]) && '事實_採購訂單'[訂單狀態] <> "已關閉"), '事實_採購訂單'[採購金額])
+		formatString: #,##0
+		displayFolder: 07 在途積壓
+		lineageTag: 4c4f3188-7227-44aa-a986-78aef46da7d9
+
+	/// 在途未到萬元
+	measure 在途未到萬元 = DIVIDE([在途未到訂單額],10000)
+		formatString: #,##0.0
+		displayFolder: 07 在途積壓
+		lineageTag: 49fc1fcb-6a73-4468-a143-15ee2d9e910f
+
+	/// 到期未到訂單數
+	measure 到期未到訂單數 = VAR _d=[積壓觀察基準日] RETURN COALESCE(COUNTROWS(FILTER('事實_採購訂單', ISBLANK('事實_採購訂單'[實際到貨日]) && '事實_採購訂單'[訂單狀態] <> "已關閉" && NOT ISBLANK('事實_採購訂單'[預計到貨日]) && '事實_採購訂單'[預計到貨日] < _d)), 0)
+		formatString: #,##0
+		displayFolder: 07 在途積壓
+		lineageTag: 9ea4ee3e-d730-48a2-8f8e-74444b717962
+
+	/// 到期未到訂單額
+	measure 到期未到訂單額 = VAR _d=[積壓觀察基準日] RETURN SUMX(FILTER('事實_採購訂單', ISBLANK('事實_採購訂單'[實際到貨日]) && '事實_採購訂單'[訂單狀態] <> "已關閉" && NOT ISBLANK('事實_採購訂單'[預計到貨日]) && '事實_採購訂單'[預計到貨日] < _d), '事實_採購訂單'[採購金額])
+		formatString: #,##0
+		displayFolder: 07 在途積壓
+		lineageTag: 3d9c706b-4e71-483a-b6f5-fa42411cde0a
+
+	/// 到期未到萬元
+	measure 到期未到萬元 = DIVIDE([到期未到訂單額],10000)
+		formatString: #,##0.0
+		displayFolder: 07 在途積壓
+		lineageTag: fdf72407-c94f-4d8e-a14f-5032b2d56918
+
+	/// 在途訂單到期未到率
+	measure 在途訂單到期未到率 = DIVIDE([到期未到訂單數],[在途未到訂單數])
+		formatString: 0.0%
+		displayFolder: 07 在途積壓
+		lineageTag: 83848784-da47-4e1d-8c4d-374fd9e14290
+
+	/// 到期未到平均天數
+	measure 到期未到平均天數 = VAR _d=[積壓觀察基準日] RETURN AVERAGEX(FILTER('事實_採購訂單',ISBLANK('事實_採購訂單'[實際到貨日]) && '事實_採購訂單'[訂單狀態] <> "已關閉" && NOT ISBLANK('事實_採購訂單'[預計到貨日]) && '事實_採購訂單'[預計到貨日] < _d),DATEDIFF('事實_採購訂單'[預計到貨日],_d,DAY))
+		formatString: 0.0
+		displayFolder: 07 在途積壓
+		lineageTag: f02ed708-4f89-47bc-bbdb-eb0932fe31e5
+
+	/// 到期未到P90天數
+	measure 到期未到P90天數 = VAR _d=[積壓觀察基準日] RETURN PERCENTILEX.INC(FILTER('事實_採購訂單',ISBLANK('事實_採購訂單'[實際到貨日]) && '事實_採購訂單'[訂單狀態] <> "已關閉" && NOT ISBLANK('事實_採購訂單'[預計到貨日]) && '事實_採購訂單'[預計到貨日] < _d),DATEDIFF('事實_採購訂單'[預計到貨日],_d,DAY),0.9)
+		formatString: 0.0
+		displayFolder: 07 在途積壓
+		lineageTag: d27bfe8c-e6be-4aeb-832e-80e5054ebabb
+
+	/// 有效提前期申請數
+	measure 有效提前期申請數 = COALESCE(COUNTROWS(FILTER('事實_採購申請', NOT ISBLANK('事實_採購申請'[申請提前期天數]) && '事實_採購申請'[申請提前期天數]>=0)), 0)
+		formatString: #,##0
+		displayFolder: 08 需求提前期
+		lineageTag: 14486a28-930d-402d-abff-03f8596f2fd7
+
+	/// 需求日期距申請日期0至7天的申請；7天是本頁觀察分組，不是正式緊急採購制度。
+	measure 七日內需求申請數 = COALESCE(COUNTROWS(FILTER('事實_採購申請', NOT ISBLANK('事實_採購申請'[申請提前期天數]) && '事實_採購申請'[申請提前期天數]>=0 && '事實_採購申請'[申請提前期天數]<=7)), 0)
+		formatString: #,##0
+		displayFolder: 08 需求提前期
+		lineageTag: c30f2e6f-40f2-49f5-942d-bba35926fb10
+
+	/// 七日內需求申請率
+	measure 七日內需求申請率 = DIVIDE([七日內需求申請數],[有效提前期申請數])
+		formatString: 0.0%
+		displayFolder: 08 需求提前期
+		lineageTag: 08668997-64bc-472a-8a81-ec4cfb8e4962
+
+	/// 申請提前期中位天數
+	measure 申請提前期中位天數 = MEDIANX(FILTER('事實_採購申請',NOT ISBLANK('事實_採購申請'[申請提前期天數]) && '事實_採購申請'[申請提前期天數]>=0),'事實_採購申請'[申請提前期天數])
+		formatString: 0.0
+		displayFolder: 08 需求提前期
+		lineageTag: 61305257-d7e8-480c-98e1-38cd85dd7df8
+
+	/// 申請提前期P10天數
+	measure 申請提前期P10天數 = PERCENTILEX.INC(FILTER('事實_採購申請',NOT ISBLANK('事實_採購申請'[申請提前期天數]) && '事實_採購申請'[申請提前期天數]>=0),'事實_採購申請'[申請提前期天數],0.1)
+		formatString: 0.0
+		displayFolder: 08 需求提前期
+		lineageTag: 6bc3d5d4-96e0-4356-8df7-bd975de2baee
+
+	/// 短提前期審批小時
+	measure 短提前期審批小時 = DIVIDE(AVERAGEX(FILTER('事實_採購申請',NOT ISBLANK('事實_採購申請'[申請提前期天數]) && '事實_採購申請'[申請提前期天數]>=0 && '事實_採購申請'[申請提前期天數]<=7),'事實_採購申請'[審批耗時分鐘]),60)
+		formatString: 0.0
+		displayFolder: 08 需求提前期
+		lineageTag: 8de46a12-7205-4285-b0d0-8a3ebfd7e038
+
+	/// 一般提前期審批小時
+	measure 一般提前期審批小時 = DIVIDE(AVERAGEX(FILTER('事實_採購申請',NOT ISBLANK('事實_採購申請'[申請提前期天數]) && '事實_採購申請'[申請提前期天數]>=0 && '事實_採購申請'[申請提前期天數]>7),'事實_採購申請'[審批耗時分鐘]),60)
+		formatString: 0.0
+		displayFolder: 08 需求提前期
+		lineageTag: bc0808f3-029a-4a99-a048-9ce6d5959ffc
+
+	/// 同樣本總審批分鐘/總提前期分鐘；非端到端處理時間，也不能據此推論審批造成延遲。
+	measure 審批分鐘占需求窗口 = VAR _v=FILTER('事實_採購申請',NOT ISBLANK('事實_採購申請'[申請提前期天數]) && '事實_採購申請'[申請提前期天數]>=0 && '事實_採購申請'[申請提前期天數]>0 && NOT ISBLANK('事實_採購申請'[審批耗時分鐘])) RETURN DIVIDE(SUMX(_v,'事實_採購申請'[審批耗時分鐘]),SUMX(_v,'事實_採購申請'[申請提前期天數]*1440))
+		formatString: 0.0%
+		displayFolder: 08 需求提前期
+		lineageTag: c2b1c1f3-05f1-45fc-8a91-38256f5adf36
+
+	/// 已轉單缺對應數
+	measure 已轉單缺對應數 = COALESCE(COUNTROWS(FILTER('事實_採購申請', '事實_採購申請'[審批狀態]="已轉採購單" && ISBLANK('事實_採購申請'[對應採購單號]))), 0)
+		formatString: #,##0
+		displayFolder: 09 資料品質
+		lineageTag: e16051e1-078e-489c-ad8c-214e2678703f
+
+	/// 已轉單對應缺失率
+	measure 已轉單對應缺失率 = DIVIDE([已轉單缺對應數],[已轉採購單數])
+		formatString: 0.0%
+		displayFolder: 09 資料品質
+		lineageTag: a0ae84e2-8bd5-4548-82eb-52fc4ef82071
+
+	/// 缺審批時長申請數
+	measure 缺審批時長申請數 = COALESCE(COUNTROWS(FILTER('事實_採購申請', ISBLANK('事實_採購申請'[審批耗時分鐘]))), 0)
+		formatString: #,##0
+		displayFolder: 09 資料品質
+		lineageTag: a0b6019f-d596-46d2-adb7-3d47e02e8ae2
+
+	/// 已付缺付款日期單數
+	measure 已付缺付款日期單數 = COALESCE(COUNTROWS(FILTER('事實_採購訂單', '事實_採購訂單'[已付款]="是" && ISBLANK('事實_採購訂單'[付款日期]))), 0)
+		formatString: #,##0
+		displayFolder: 09 資料品質
+		lineageTag: 93a7c083-6b65-4376-abbd-c17cfb2c0f07
+
+	/// 絕對金額差超過1資料貨幣單位的已開票訂單；僅對帳線索，非重要性或舞弊判定。
+	measure 開票金額差異單數 = COALESCE(COUNTROWS(FILTER('事實_採購訂單', '事實_採購訂單'[發票已收]="是" && NOT ISBLANK('事實_採購訂單'[發票金額]) && ABS('事實_採購訂單'[發票金額]-'事實_採購訂單'[採購金額])>1)), 0)
+		formatString: #,##0
+		displayFolder: 09 資料品質
+		lineageTag: 5b631c22-e583-43ab-92bc-41a5633805fe
+
+	/// 開票金額差異單率
+	measure 開票金額差異單率 = DIVIDE([開票金額差異單數],[已開票訂單數])
+		formatString: 0.0%
+		displayFolder: 09 資料品質
+		lineageTag: f00a5148-2d1f-4460-84fa-716447e0046a
+
+	/// 負到貨週期單數
+	measure 負到貨週期單數 = COALESCE(COUNTROWS(FILTER('事實_採購訂單', NOT ISBLANK('事實_採購訂單'[實際到貨日]) && '事實_採購訂單'[實際到貨日]<'事實_採購訂單'[訂單日期])), 0)
+		formatString: #,##0
+		displayFolder: 09 資料品質
+		lineageTag: 4850c7bc-edb2-4595-8f2d-4ad1696d0bf1
+
+	/// 擴充6指標卡1
+	measure 擴充6指標卡1 = VAR _v=[已開票未付款萬元] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>未付款開票額</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"#,##0.0")) & "<span class='u'>萬元</span><span class='b'>旗標代理額</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 97c74ade-ff5f-4159-8b71-93796a05ebc4
+
+	/// 擴充6指標卡2
+	measure 擴充6指標卡2 = VAR _v=[未付款開票金額佔比] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>未付款開票佔比</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0%")) & "<span class='u'></span><span class='b'>非實際欠款率</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 190fe253-a492-42cc-a3fc-4692d0ea114d
+
+	/// 擴充6指標卡3
+	measure 擴充6指標卡3 = VAR _v=[未開票訂單萬元] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>未開票訂單額</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"#,##0.0")) & "<span class='u'>萬元</span><span class='b'>不是應付帳款</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: ad796e2f-06bb-4be0-b501-88a022e03ece
+
+	/// 擴充6指標卡4
+	measure 擴充6指標卡4 = VAR _v=[已開票訂單付款率] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>已開票訂單付款率</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0%")) & "<span class='u'></span><span class='b'>訂單筆數口徑</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: eeaff0e8-ed37-4e81-9849-a817c2902814
+
+	/// 擴充06頁面標題
+	measure 擴充06頁面標題 = "<div style='height:78px;display:flex;align-items:center;gap:20px;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif'><div style='font-size:32px;color:#b5a6ff;border-right:1px solid #343454;padding-right:18px'>▥</div><div><div style='font-size:11px;color:#8e9dbf;letter-spacing:2px'>採購分析 / 06 分析擴充</div><div style='display:flex;align-items:center;gap:16px'><span style='font-size:27px;font-weight:650'>付款與開票曝險</span><span style='font-size:15px;color:#9ec9e4;border-left:1px solid #343454;padding-left:16px'>多少開票尚未付款</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\頁面標題
+		lineageTag: ebc54bd8-15a4-485c-ada2-db90368b7638
+
+	/// 擴充06口徑說明
+	measure 擴充06口徑說明 = "<div style='height:176px;padding:18px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#aab8da;font-family:Segoe UI,Microsoft YaHei,sans-serif;display:flex;gap:24px'><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>口徑</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>付款旗標 × 發票額</div><div style='font-size:12px;line-height:20px'>未付款開票額是代理值；缺實付、部分付款、沖銷資料，不能解讀為精確應付餘額。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>日期</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>以訂單日期切片</div><div style='font-size:12px;line-height:20px'>付款旗標是目前狀態；月份圖比較訂單群體，不是現金流或歷史應付快照。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>對帳</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>差額先查原因</div><div style='font-size:12px;line-height:20px'>發票與訂單額差異可來自部分開票、稅額、口徑等，不直接當成錯帳。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>行動</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>補上實際付款流水</div><div style='font-size:12px;line-height:20px'>若要到期日、帳齡與現金預測，需發票日期、到期日及逐筆付款核銷。</div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\口徑說明
+		lineageTag: f8e5626f-d972-440d-9c85-3284f75d5c5e
+
+	/// 擴充7指標卡1
+	measure 擴充7指標卡1 = VAR _v=[在途未到萬元] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>在途未到訂單額</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"#,##0.0")) & "<span class='u'>萬元</span><span class='b'>整筆訂單額</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 3a47d0a3-1ab6-48d8-9dc6-e159de314843
+
+	/// 擴充7指標卡2
+	measure 擴充7指標卡2 = VAR _v=[到期未到訂單數] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>到期未到單數</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"#,##0")) & "<span class='u'>張</span><span class='b'>截至資料基準日</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: d754b8d2-4a27-4363-8628-fcb2df5ce1fe
+
+	/// 擴充7指標卡3
+	measure 擴充7指標卡3 = VAR _v=[在途訂單到期未到率] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>在途到期未到率</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0%")) & "<span class='u'></span><span class='b'>單數口徑</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: e5c995fd-794b-4f22-844f-4628a54cbf37
+
+	/// 擴充7指標卡4
+	measure 擴充7指標卡4 = VAR _v=[到期未到P90天數] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>到期未到 P90</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0")) & "<span class='u'>天</span><span class='b'>未到貨逾期樣本</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 61fab27e-c925-48bf-8cdc-0bf15302c43e
+
+	/// 擴充07頁面標題
+	measure 擴充07頁面標題 = "<div style='height:78px;display:flex;align-items:center;gap:20px;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif'><div style='font-size:32px;color:#b5a6ff;border-right:1px solid #343454;padding-right:18px'>▥</div><div><div style='font-size:11px;color:#8e9dbf;letter-spacing:2px'>採購分析 / 07 分析擴充</div><div style='display:flex;align-items:center;gap:16px'><span style='font-size:27px;font-weight:650'>在途與到期未到追蹤</span><span style='font-size:15px;color:#9ec9e4;border-left:1px solid #343454;padding-left:16px'>哪些訂單需要催交</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\頁面標題
+		lineageTag: ba8c21e9-b139-40fb-9aba-10c0e57b314c
+
+	/// 擴充07口徑說明
+	measure 擴充07口徑說明 = SUBSTITUTE("<div style='height:176px;padding:18px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#aab8da;font-family:Segoe UI,Microsoft YaHei,sans-serif;display:flex;gap:24px'><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>基準</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>資料最大訂單日</div><div style='font-size:12px;line-height:20px'>觀察基準日固定為全模型最大訂單日期：2027-01-06。資料包含模擬未來期間。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>範圍</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>目前狀態，不回溯</div><div style='font-size:12px;line-height:20px'>未到貨＝實際到貨日空白且未關閉；年份切片按訂單日，不能重建歷史積壓。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>金額</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>整張訂單曝險</div><div style='font-size:12px;line-height:20px'>缺少未交數量／分批交貨金額；此處不是精確剩餘未交金額，也未涵蓋已部分收貨未結量。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>行動</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>先催到期未到</div><div style='font-size:12px;line-height:20px'>以預計到貨日早於基準日判定；P90是到期未到樣本的逾期天數第90百分位。</div></div></div>","2027-01-06",FORMAT([積壓觀察基準日],"yyyy-MM-dd"))
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\口徑說明
+		lineageTag: b13cc439-3ea4-4b8d-9e27-fda348613d0a
+
+	/// 擴充8指標卡1
+	measure 擴充8指標卡1 = VAR _v=[七日內需求申請率] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>七日內需求申請率</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0%")) & "<span class='u'></span><span class='b'>觀察分組，非SLA</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 009cd4c9-e139-44ef-895c-fd4de8628c3c
+
+	/// 擴充8指標卡2
+	measure 擴充8指標卡2 = VAR _v=[申請提前期中位天數] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>提前期中位數</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0")) & "<span class='u'>天</span><span class='b'>有效非負樣本</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 79ca0785-3006-4bf3-a812-0fc8f5cf769e
+
+	/// 擴充8指標卡3
+	measure 擴充8指標卡3 = VAR _v=[申請提前期P10天數] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>提前期 P10</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0")) & "<span class='u'>天</span><span class='b'>最短端需求訊號</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: c80f05d8-fc51-457e-aa7e-3c153b1b5e96
+
+	/// 擴充8指標卡4
+	measure 擴充8指標卡4 = VAR _v=[短提前期審批小時] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>短提前期審批</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0")) & "<span class='u'>小時</span><span class='b'>只含已記錄時長</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 2ba209f6-68e7-4199-8bed-1563886a2457
+
+	/// 擴充08頁面標題
+	measure 擴充08頁面標題 = "<div style='height:78px;display:flex;align-items:center;gap:20px;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif'><div style='font-size:32px;color:#b5a6ff;border-right:1px solid #343454;padding-right:18px'>▥</div><div><div style='font-size:11px;color:#8e9dbf;letter-spacing:2px'>採購分析 / 08 分析擴充</div><div style='display:flex;align-items:center;gap:16px'><span style='font-size:27px;font-weight:650'>需求提前期與短期申請</span><span style='font-size:15px;color:#9ec9e4;border-left:1px solid #343454;padding-left:16px'>需求是否提得太晚</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\頁面標題
+		lineageTag: 1855eb9d-cead-4d01-907c-79153af50b01
+
+	/// 擴充08口徑說明
+	measure 擴充08口徑說明 = "<div style='height:176px;padding:18px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#aab8da;font-family:Segoe UI,Microsoft YaHei,sans-serif;display:flex;gap:24px'><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>定義</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>需求日 − 申請日</div><div style='font-size:12px;line-height:20px'>提前期以申請日期和需求日期計算；不含採購下單或收貨的實際處理週期。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>分組</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>七天只是觀察窗口</div><div style='font-size:12px;line-height:20px'>0–7天歸短提前期；不是企業正式緊急定義，也不是供應商標準交期達成判定。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>比較</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>缺時長不補零</div><div style='font-size:12px;line-height:20px'>審批平均只計有記錄的分鐘；需配合缺失率觀察，不能因平均較低就判流程較好。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>限制</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>關聯尚待補齊</div><div style='font-size:12px;line-height:20px'>申請對應採購單號目前全空；不能聲稱短提前期已造成採購或到貨延遲。</div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\口徑說明
+		lineageTag: 95645476-5c68-4b95-baff-3d1bc8c3e6d3
+
+	/// 擴充9指標卡1
+	measure 擴充9指標卡1 = VAR _v=[已轉單對應缺失率] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>已轉單對應缺失率</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0%")) & "<span class='u'></span><span class='b'>已轉採購單分母</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: fe81d1d2-f31c-4f8c-bc80-405c37f2c6d9
+
+	/// 擴充9指標卡2
+	measure 擴充9指標卡2 = VAR _v=[審批記錄缺失率] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>審批時長缺失率</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0%")) & "<span class='u'></span><span class='b'>申請單分母</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 9f136286-16cc-40b0-adac-c302f0bc3c89
+
+	/// 擴充9指標卡3
+	measure 擴充9指標卡3 = VAR _v=[已付缺付款日期單數] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>付款日期缺漏</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"#,##0")) & "<span class='u'>張</span><span class='b'>已付款旗標為是</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: 7b47e8b1-ed31-4fc4-9ea5-304740367dd7
+
+	/// 擴充9指標卡4
+	measure 擴充9指標卡4 = VAR _v=[開票金額差異單率] RETURN "<style>*{box-sizing:border-box}.k{height:112px;padding:16px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif}.l{font-size:15px;color:#aab8da;font-weight:600}.v{font-size:34px;line-height:45px;font-weight:650;letter-spacing:-1px}.u{font-size:14px;margin-left:5px}.b{margin-left:12px;font-size:11px;color:#79d8ef;background:#19354a;padding:5px 7px;border-radius:5px}.p{float:right;color:#8191b4;font-size:10px}</style><div class='k'><div class='l'>開票金額差異率</div><div class='v'>" & IF(ISBLANK(_v),"—",FORMAT(_v,"0.0%")) & "<span class='u'></span><span class='b'>僅對帳線索</span></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\指標卡
+		lineageTag: a8da1a5e-b353-43c2-a510-dec494277fab
+
+	/// 擴充09頁面標題
+	measure 擴充09頁面標題 = "<div style='height:78px;display:flex;align-items:center;gap:20px;color:#f1f4ff;font-family:Segoe UI,Microsoft YaHei,sans-serif'><div style='font-size:32px;color:#b5a6ff;border-right:1px solid #343454;padding-right:18px'>▥</div><div><div style='font-size:11px;color:#8e9dbf;letter-spacing:2px'>採購分析 / 09 分析擴充</div><div style='display:flex;align-items:center;gap:16px'><span style='font-size:27px;font-weight:650'>資料品質與追溯缺口</span><span style='font-size:15px;color:#9ec9e4;border-left:1px solid #343454;padding-left:16px'>哪些判斷還不可靠</span></div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\頁面標題
+		lineageTag: ae90b8bd-8c11-418d-bf3a-af67db7d7f68
+
+	/// 擴充09口徑說明
+	measure 擴充09口徑說明 = "<div style='height:176px;padding:18px 20px;border:1px solid #2a3454;border-radius:14px;background:#111a35;color:#aab8da;font-family:Segoe UI,Microsoft YaHei,sans-serif;display:flex;gap:24px'><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>追溯</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>轉單 ≠ 可逐筆追蹤</div><div style='font-size:12px;line-height:20px'>已轉採購單是狀態旗標；對應採購單號缺漏時，無法還原申請到訂單的逐筆鏈路。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>篩選</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>兩張事實表分開看</div><div style='font-size:12px;line-height:20px'>成本中心／審批狀態只篩選申請；右下訂單核對僅受年份等已連接訂單的條件影響。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>規則</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>差額不等於錯帳</div><div style='font-size:12px;line-height:20px'>發票與訂單差額絕對值超過1資料貨幣單位列為對帳線索；非稽核重要性或舞弊判定。</div></div><div style='flex:1;min-width:0'><div style='font-size:11px;color:#8191b4'>行動</div><div style='font-size:17px;color:#b7a8ff;font-weight:650;margin:8px 0'>先補資料再談歸因</div><div style='font-size:12px;line-height:20px'>先補對應單號、審批時長、實付核銷及分批交貨；各來源缺失率不可直接相加。</div></div></div>"
+		formatString: @
+		displayFolder: 展示輔助\分析擴充\口徑說明
+		lineageTag: 1cacc47d-15a5-4aad-83a1-704d28a7fb83
+
+	/// 月圖略過零值月份，保留目前仍有未到貨訂單的群體。
+	measure _擴充在途月圖單數 = IF([在途未到訂單數]>0,[在途未到訂單數])
+		formatString: #,##0
+		isHidden
+		displayFolder: 展示輔助\分析擴充\圖表
+		lineageTag: a6a1aa5c-e726-4c52-9109-916235051b51
+
+	measure _擴充到期月圖單數 = IF([在途未到訂單數]>0,[到期未到訂單數])
+		formatString: #,##0
+		isHidden
+		displayFolder: 展示輔助\分析擴充\圖表
+		lineageTag: a354a974-7538-4e6b-a305-2e80288e52ff
+
+	annotation PBI_ResultType = Table
+
